@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hackmd-mcp"
-version = "0.1.0"
+dynamic = ["version"]
 description = "MCP server for HackMD API — let Claude manage your HackMD notes"
 readme = "README.md"
 license = { text = "MIT" }
@@ -12,17 +12,25 @@ authors = [{ name = "unbias38" }]
 requires-python = ">=3.10"
 keywords = ["mcp", "hackmd", "claude", "markdown"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
 ]
 dependencies = [
-    "mcp>=1.0.0",
+    "mcp>=1.8.0",
     "httpx>=0.27.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "respx",
 ]
 
 [project.urls]
@@ -33,5 +41,11 @@ Issues = "https://github.com/unbias38/hackmd-mcp/issues"
 [project.scripts]
 hackmd-mcp = "hackmd_mcp.server:main"
 
+[tool.hatch.version]
+path = "hackmd_mcp/__init__.py"
+
 [tool.hatch.build.targets.wheel]
 packages = ["hackmd_mcp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"

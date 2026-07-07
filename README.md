@@ -28,6 +28,8 @@
 4. 取個名字（例如 `claude-code-mcp`）
 5. **複製 token**（關掉視窗就看不到第二次了，要妥善保存）
 
+> ⚠️ **這個 token 擁有你帳號筆記的完整讀寫刪權限，等同密碼**：不要提交進 git、不要貼進跟別人共用的專案 `.mcp.json`、不要貼在截圖裡。
+
 ### 第 2 步：安裝這個 MCP
 
 **方式 A：用 uvx（推薦，零安裝）**
@@ -59,12 +61,22 @@ pip install -e .
 
 ### 第 3 步：設定 Claude Code
 
-編輯你的 Claude 設定檔：
+**推薦做法：一行 CLI 搞定**（`--scope user` = 你所有專案都能用）：
 
-- **Windows：** `C:\Users\你的使用者名稱\.claude.json`
-- **macOS / Linux：** `~/.claude.json`
+```bash
+claude mcp add --scope user --env HACKMD_TOKEN=你的token hackmd -- uvx --from git+https://github.com/unbias38/hackmd-mcp.git hackmd-mcp
+```
 
-在 `mcpServers` 區段加入：
+**進階：不想把 token 明文寫進設定檔？** 先把 token 設成作業系統的環境變數（Windows：系統內容 → 環境變數；macOS/Linux：shell profile），設定檔用展開語法引用：
+
+```bash
+claude mcp add --scope user --env "HACKMD_TOKEN=\${HACKMD_TOKEN}" hackmd -- uvx --from git+https://github.com/unbias38/hackmd-mcp.git hackmd-mcp
+```
+
+<details>
+<summary>手動編輯設定檔（fallback）</summary>
+
+編輯 `~/.claude.json`（Windows：`C:\Users\你的使用者名稱\.claude.json`），在 `mcpServers` 區段加入：
 
 **如果用 uvx（方式 A）：**
 
@@ -75,7 +87,7 @@ pip install -e .
       "command": "uvx",
       "args": ["--from", "git+https://github.com/unbias38/hackmd-mcp.git", "hackmd-mcp"],
       "env": {
-        "HACKMD_TOKEN": "你的token貼這裡"
+        "HACKMD_TOKEN": "${HACKMD_TOKEN}"
       }
     }
   }
@@ -91,14 +103,16 @@ pip install -e .
       "command": "python",
       "args": ["-m", "hackmd_mcp.server"],
       "env": {
-        "HACKMD_TOKEN": "你的token貼這裡"
+        "HACKMD_TOKEN": "${HACKMD_TOKEN}"
       }
     }
   }
 }
 ```
 
-**重要：** 如果 `.claude.json` 已經有其他 MCP，不要蓋掉，只要在 `mcpServers` 物件裡新增 `"hackmd": {...}` 這一塊就好。
+`env` 值支援 `${VAR}` 環境變數展開；不想用環境變數就直接貼 token（記得這個檔案別分享）。如果 `.claude.json` 已經有其他 MCP，不要蓋掉，只要在 `mcpServers` 物件裡新增 `"hackmd": {...}` 這一塊就好。
+
+</details>
 
 ### 第 4 步：重啟 Claude Code
 
@@ -114,19 +128,25 @@ pip install -e .
 
 | 工具 | 用途 |
 |---|---|
-| `get_me` | 查詢自己的 profile |
-| `get_history` | 瀏覽歷史記錄 |
-| `list_notes` | 列出所有筆記 |
-| `get_note` | 讀某篇筆記 |
-| `create_note` | 建立新筆記 |
-| `update_note` | 更新筆記內容或權限 |
-| `delete_note` | 刪除筆記 |
-| `list_teams` | 列出我的團隊 |
-| `list_team_notes` | 列出團隊筆記 |
-| `get_team_note` | 讀團隊筆記 |
-| `create_team_note` | 建立團隊筆記 |
-| `update_team_note` | 更新團隊筆記 |
-| `delete_team_note` | 刪除團隊筆記 |
+| `hackmd_get_me` | 查詢自己的 profile |
+| `hackmd_get_history` | 瀏覽歷史記錄（分頁） |
+| `hackmd_list_notes` | 列出筆記（分頁、精簡欄位，不含內文） |
+| `hackmd_get_note` | 讀某篇筆記（含完整內文） |
+| `hackmd_create_note` | 建立新筆記（含 tags/description/permalink） |
+| `hackmd_update_note` | 更新內容、**標題、tags**、描述或權限 |
+| `hackmd_delete_note` | 刪除筆記（進垃圾桶，可救回） |
+| `hackmd_list_trash` | 列出垃圾桶裡的筆記 |
+| `hackmd_restore_note` | 從垃圾桶救回筆記 |
+| `hackmd_list_teams` | 列出我的團隊 |
+| `hackmd_list_team_notes` | 列出團隊筆記（分頁） |
+| `hackmd_get_team_note` | 讀團隊筆記 |
+| `hackmd_create_team_note` | 建立團隊筆記 |
+| `hackmd_update_team_note` | 更新團隊筆記 |
+| `hackmd_delete_team_note` | 刪除團隊筆記 |
+
+**列表工具都有分頁**：`limit`（預設 20，最大 100）+ `offset`，回傳裡的 `has_more` / `next_offset` 告訴你還有沒有下一頁。列表只回 9 個關鍵欄位、不含筆記內文——要內文請用 `hackmd_get_note`。
+
+**標題的優先序**（HackMD 官方規則）：content 裡的 YAML `title:` > content 開頭的 `# H1` > `title` 參數。也就是說 content 有 H1 時，`title` 參數會被蓋掉。
 
 ---
 
@@ -159,6 +179,18 @@ HackMD 筆記有三種權限，參數值如下：
 read_permission="guest"      # 任何人都能讀
 write_permission="owner"     # 只有你能改
 ```
+
+留言權限 `comment_permission`（只能在**建立時**設定，API 不支援事後修改）：
+
+| 值 | 意義 |
+|---|---|
+| `disabled` | 關閉留言功能 |
+| `forbidden` | 顯示但禁止留言 |
+| `owners` | 只有擁有者能留言 |
+| `signed_in_users` | 登入使用者能留言 |
+| `everyone` | 所有人能留言 |
+
+不指定時採用你 HackMD 帳號的預設值。
 
 ---
 
